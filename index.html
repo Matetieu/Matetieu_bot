@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#155015" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="Échecs" />
+        <link rel="manifest" href="manifest.json" />
+        <link rel="apple-touch-icon" href="icons/icon-180.png" />
+        <meta charset="utf-8" />
+        <title>Echecs</title>
+        <link rel="stylesheet" href="style.css" />
+        <script src="script.js"></script>
+        <link rel="icon" href="icons/icon-192.png" />
+    </head>
+
+    <body onload="demarrer()">
+        <div id="titre">
+            <h1>Echecs</h1>
+        </div>
+
+        <div id="centre">
+            <div id="infos" aria-live="polite"></div>
+            <div id="jeu">
+                <div id="barre">
+                    <div id="barre-blancs"></div>
+                    <span id="barre-score"></span>
+                </div>
+                <div id="echiquier">
+                    <table>
+                        <tr>
+                            <td class="numero">8</td>
+                            <td class="A r8 w"></td>
+                            <td class="B r8 b"></td>
+                            <td class="C r8 w"></td>
+                            <td class="D r8 b"></td>
+                            <td class="E r8 w"></td>
+                            <td class="F r8 b"></td>
+                            <td class="G r8 w"></td>
+                            <td class="H r8 b"></td>
+                        </tr>
+                        <tr>
+                            <td class="numero">7</td>
+                            <td class="A r7 b"></td>
+                            <td class="B r7 w"></td>
+                            <td class="C r7 b"></td>
+                            <td class="D r7 w"></td>
+                            <td class="E r7 b"></td>
+                            <td class="F r7 w"></td>
+                            <td class="G r7 b"></td>
+                            <td class="H r7 w"></td>
+                        </tr>
+                        <tr>
+                            <td class="numero">6</td>
+                            <td class="A r6 w"></td>
+                            <td class="B r6 b"></td>
+                            <td class="C r6 w"></td>
+                            <td class="D r6 b"></td>
+                            <td class="E r6 w"></td>
+                            <td class="F r6 b"></td>
+                            <td class="G r6 w"></td>
+                            <td class="H r6 b"></td>
+                        </tr>
+                        <tr>
+                            <td class="numero">5</td>
+                            <td class="A r5 b"></td>
+                            <td class="B r5 w"></td>
+                            <td class="C r5 b"></td>
+                            <td class="D r5 w"></td>
+                            <td class="E r5 b"></td>
+                            <td class="F r5 w"></td>
+                            <td class="G r5 b"></td>
+                            <td class="H r5 w"></td>
+                        </tr>
+                        <tr>
+                            <td class="numero">4</td>
+                            <td class="A r4 w"></td>
+                            <td class="B r4 b"></td>
+                            <td class="C r4 w"></td>
+                            <td class="D r4 b"></td>
+                            <td class="E r4 w"></td>
+                            <td class="F r4 b"></td>
+                            <td class="G r4 w"></td>
+                            <td class="H r4 b"></td>
+                        </tr>
+                        <tr>
+                            <td class="numero">3</td>
+                            <td class="A r3 b"></td>
+                            <td class="B r3 w"></td>
+                            <td class="C r3 b"></td>
+                            <td class="D r3 w"></td>
+                            <td class="E r3 b"></td>
+                            <td class="F r3 w"></td>
+                            <td class="G r3 b"></td>
+                            <td class="H r3 w"></td>
+                        </tr>
+                        <tr>
+                            <td class="numero">2</td>
+                            <td class="A r2 w"></td>
+                            <td class="B r2 b"></td>
+                            <td class="C r2 w"></td>
+                            <td class="D r2 b"></td>
+                            <td class="E r2 w"></td>
+                            <td class="F r2 b"></td>
+                            <td class="G r2 w"></td>
+                            <td class="H r2 b"></td>
+                        </tr>
+                        <tr>
+                            <td class="numero">1</td>
+                            <td class="A r1 b"></td>
+                            <td class="B r1 w"></td>
+                            <td class="C r1 b"></td>
+                            <td class="D r1 w"></td>
+                            <td class="E r1 b"></td>
+                            <td class="F r1 w"></td>
+                            <td class="G r1 b"></td>
+                            <td class="H r1 w"></td>
+                        </tr>
+                        <tr>
+                            <td class="lettre"></td>
+                            <td class="lettre">A</td>
+                            <td class="lettre">B</td>
+                            <td class="lettre">C</td>
+                            <td class="lettre">D</td>
+                            <td class="lettre">E</td>
+                            <td class="lettre">F</td>
+                            <td class="lettre">G</td>
+                            <td class="lettre">H</td>
+                        </tr>
+                    </table>
+                </div>
+                <div id="panneau">
+                    <div id="profondeur">Profondeur <strong id="stat-profondeur">–</strong></div>
+                    <dl>
+                        <dt>Évaluation</dt><dd id="stat-score">–</dd>
+                        <dt>Meilleur coup</dt><dd id="stat-coup">–</dd>
+                        <dt>Positions explorées</dt><dd id="stat-noeuds">–</dd>
+                        <dt>Table Zobrist</dt><dd id="stat-table">–</dd>
+                        <dt>Atteinte en</dt><dd id="stat-temps">–</dd>
+                    </dl>
+                    <label for="temps">Temps de réflexion</label>
+                    <select id="temps">
+                        <option value="1">1 seconde</option>
+                        <option value="2">2 secondes</option>
+                        <option value="5">5 secondes</option>
+                        <option value="10" selected>10 secondes</option>
+                        <option value="20">20 secondes</option>
+                        <option value="30">30 secondes</option>
+                        <option value="60">1 minute</option>
+                    </select>
+                    <div id="boutons">
+                        <button id="jouer-blancs">Nouvelle partie avec les blancs</button>
+                        <button id="jouer-noirs">Nouvelle partie avec les noirs</button>
+                    </div>
+                </div>
+            </div>
+            <div id="promotion-overlay" hidden>
+                <div id="promotion-modal" role="dialog" aria-modal="true" aria-labelledby="promotion-titre">
+                    <p id="promotion-titre">Choisissez une pièce</p>
+                    <div id="promotion"></div>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>
