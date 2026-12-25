@@ -1,4 +1,4 @@
-const CACHE = "echecs-v4";
+const CACHE = "echecs-v5";
 const ASSETS = [
     "./",
     "./index.html",
@@ -19,7 +19,7 @@ const ASSETS = [
 ];
 
 self.addEventListener("install", (e) => {
-    e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+    e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))));
     self.skipWaiting();
 });
 
@@ -34,5 +34,6 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
     if (e.request.method !== "GET") return;
-    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request)));
+    // Le réseau d’abord : une mise à jour est prise en compte ; le cache sert hors ligne
+    e.respondWith(fetch(e.request, { cache: "no-cache" }).catch(() => caches.match(e.request)));
 });

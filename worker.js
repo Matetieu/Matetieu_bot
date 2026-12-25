@@ -6,7 +6,9 @@ self.onmessage = async ({ data }) => {
     const { n, fen, coups, deux, humain, temps, analyser } = data;
     try {
         const m = await pret;
-        if (!m.ccall("wasm_charger", "number", ["string"], [fen])) return postMessage({ n, erreur: "position impossible" });
+        if (!m._wasm_charger) return postMessage({ n, erreur: "moteur.js et moteur.wasm ne sont pas à jour" });
+        [...fen, "\0"].forEach((c, i) => m._wasm_fen(i, c.charCodeAt(0)));
+        if (!m._wasm_charger()) return postMessage({ n, erreur: "position impossible" });
         for (const coup of coups) {
             m._wasm_humain(0);
             m._wasm_coup(...coup);

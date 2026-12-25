@@ -91,8 +91,8 @@ const texteLocal = () => etat.etat === 2 ? "Échec et mat : les blancs gagnent" 
 // Éditeur : on choisit une pièce, puis on clique sur les cases
 function ouvrirEditeur() {
     interrompre();
-    const b = etat.plateau.slice().reverse().flat();
-    $("fen").value = versFEN(b, etat.trait);
+    const b = etat ? etat.plateau.slice().reverse().flat() : lirePlan(DEPART);
+    $("fen").value = versFEN(b, etat?.trait || "W");
     $("editeur").hidden = false;
     edition = true;
     montrerEdition(b);
