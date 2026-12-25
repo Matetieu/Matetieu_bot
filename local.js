@@ -42,10 +42,10 @@ function recevoir(msg) {
     if (msg.joue) partie.coups.push(msg.joue);
     etat = msg.etat;
     etat.deux = partie.deux;
-    if (etat.deux) etat.analyse = null;
     orienter();
     occupe = !etat.deux && etat.trait !== partie.humain && etat.etat === 0;
     selection = null;
+    if (etat.deux || (!occupe && etat.etat === 0)) etat.analyse = null;
     afficher();
     if (!occupe) analyser();
 }
@@ -56,7 +56,12 @@ function analyser() {
     analyseur = null;
     if (etat.etat !== 0 || !["opt-barre", "opt-stats", "opt-fleche"].some(id => $(id).checked)) return;
     if (etat.coups.length === 1) return fleche(etat.coups[0]);
-    analyseur = creer(d => d.type === "analyse" && afficherAnalyse({ ...d.analyse, direct: true }));
+    analyseur = creer(d => {
+        if (d.erreur) return message("Erreur d’analyse : " + d.erreur);
+        if (d.type !== "analyse") return;
+        etat.analyse = { ...d.analyse, direct: true };
+        afficherAnalyse(etat.analyse);
+    });
     analyseur.postMessage(demande(true));
 }
 
@@ -94,6 +99,7 @@ function ouvrirEditeur() {
     const b = etat ? etat.plateau.slice().reverse().flat() : lirePlan(DEPART);
     $("fen").value = versFEN(b, etat?.trait || "W");
     $("editeur").hidden = false;
+    $("camp").value = partie.humain;
     edition = true;
     montrerEdition(b);
     appliquerOptions();
@@ -103,6 +109,7 @@ function versFEN(b, t) {
     return plan + " " + t.toLowerCase() + " KQkq -";
 }
 function montrerEdition(b) {
+    $("trait").value = $("fen").value.split(" ")[1] === "b" ? "b" : "w";
     etat = { deux: true, plateau: grille(b), trait: $("fen").value.split(" ")[1] === "b" ? "B" : "W", humain: "W",
         etat: 0, coups: [], dernier: null, analyse: null };
     selection = null;
@@ -119,6 +126,7 @@ function poser(n) {
 function fleche(coup) {
     const svg = $("fleche");
     svg.replaceChildren();
+    if (!coup && etat?.coups.length === 1) coup = etat.coups[0];
     if (!coup || !$("opt-fleche").checked) return;
     const base = svg.getBoundingClientRect();
     const [a, z] = [coup[0], coup[1]].map(n => {
