@@ -1,28 +1,3 @@
-let worker = null;
-let reqId = 0;
-const enAttente = new Map();
-
-function initWorker() {
-    worker = new Worker("worker.js");
-    worker.onmessage = (e) => {
-        const msg = e.data;
-        if (msg.type === "analyse") {
-            afficherAnalyse(msg.analyse);
-            return;
-        }
-        const req = enAttente.get(msg.id);
-        if (!req) return;
-        enAttente.delete(msg.id);
-        if (msg.ok) req.resolve(msg.data);
-        else req.reject(new Error(msg.erreur));
-    };
-    worker.onerror = (e) => {
-        for (const req of enAttente.values())
-            req.reject(new Error(e.message || "Erreur Worker"));
-        enAttente.clear();
-    };
-}
-
 async function demarrer() {
     document.querySelector("table").addEventListener("click", clicCase);
     document.getElementById("jouer-blancs").addEventListener("click", () => nouvellePartie("W"));
@@ -47,50 +22,7 @@ async function demarrer() {
     }
 
     initOptions();
-    initWorker();
-    if (await echanger("etat")) await tourIA();
-}
-
-async function echanger(action, payload = {}) {
-    occupe = true;
-    majBoutons();
-    try {
-        etat = await new Promise((resolve, reject) => {
-            const id = ++reqId;
-            enAttente.set(id, { resolve, reject });
-            worker.postMessage({ id, action, payload });
-        });
-        selection = null;
-        occupe = false;
-        afficher();
-        return true;
-    } catch (e) {
-        occupe = false;
-        message("Erreur moteur : " + e.message);
-        return false;
-    } finally {
-        majBoutons();
-    }
-}
-
-async function tourIA() {
-    if (etat.etat !== 0 || etat.trait === etat.humain) return;
-    afficherAnalyse(null);
-    await echanger("ia", { temps: Number(document.getElementById("temps").value) });
-}
-
-async function nouvellePartie(couleur) {
-    if (occupe) return;
-    fermerPromotion();
-    edition = false;
-    $("editeur").hidden = true;
-    if (await echanger("nouvelle", { humain: couleur })) { appliquerOptions(); await tourIA(); }
-}
-
-async function jouer(origine, destination, promotion) {
-    fermerPromotion();
-    if (etat.deux) return jouerLocal([origine, destination, promotion]);
-    if (await echanger("coup", { o: origine, d: destination, p: promotion })) await tourIA();
+    actualiser();
 }
 
 const pieces = {
@@ -115,30 +47,6 @@ const promotions = [[5, "q"], [4, "r"], [2, "b"], [3, "n"]]; // [code C, lettre]
 let etat = null;      // Dernière position reçue du programme
 let selection = null; // Case de la pièce choisie (0 = a1, 63 = h8)
 let occupe = false;   // Vrai pendant un échange avec le programme
-
-// La réponse arrive ligne par ligne : des analyses, puis la position
-async function lireReponse(reponse) {
-    const lecteur = reponse.body.getReader();
-    const decodeur = new TextDecoder();
-    let reste = "", position = null, fini = false;
-
-    while (!fini) {
-        const { done, value } = await lecteur.read();
-        fini = done;
-        reste += decodeur.decode(value, { stream: !done });
-        const lignes = reste.split("\n");
-        reste = done ? "" : lignes.pop();
-
-        for (const ligne of lignes) {
-            if (!ligne) continue;
-            const donnees = JSON.parse(ligne);
-            if (donnees.plateau) position = donnees;
-            else afficherAnalyse(donnees.analyse);
-        }
-    }
-    if (!position) throw new Error("réponse incomplète");
-    return position;
-}
 
 function clicCase(evenement) {
     const cellule = evenement.target.closest("td[data-case]");
@@ -235,7 +143,7 @@ function nomCase(numero) {
 
 function afficherAnalyse(a) {
     const ecrire = (id, texte) => { document.getElementById(id).textContent = texte; };
-    fleche(a && a.coup);
+    fleche(a && (a.direct || etat.trait !== etat.humain) ? a.coup : null);
 
     if (!a) {
         ["profondeur", "score", "coup", "noeuds", "table", "temps"].forEach(n => ecrire("stat-" + n, "–"));
@@ -249,7 +157,7 @@ function afficherAnalyse(a) {
 
     if (valeur > 900) { // Mat trouvé
         let demiCoups = Math.round(1000 - valeur);
-        if (etat.trait === etat.humain) demiCoups--; // L'IA a déjà joué le premier
+        if (etat.trait === etat.humain && !a.direct) demiCoups--; // L'IA a déjà joué le premier
         const coups = Math.max(1, Math.ceil(demiCoups / 2));
         part = blancsDevant ? 100 : 0;
         court = "M" + coups;
@@ -310,14 +218,14 @@ function texteEtat() {
     if (etat.deux) return texteLocal();
     if (etat.etat === 2 || etat.etat === 3) {
         const gagnant = etat.etat === 2 ? "W" : "B";
-        return "Échec et mat : " + (gagnant === etat.humain ? "vous avez gagné !" : "l'IA a gagné.");
+        return "Échec et mat : " + (gagnant === etat.humain ? "vous avez gagné !" : "Matetieu_bot a gagné.");
     }
     if (etat.etat === 1) {
         if (etat.motif === "pat") return "Match nul par pat.";
         if (etat.motif === "50 coups") return "Match nul : règle des 50 coups.";
         return "Match nul (répétition ou matériel insuffisant).";
     }
-    if (etat.trait !== etat.humain) return "L'IA réfléchit…";
+    if (etat.trait !== etat.humain) return "Matetieu_bot réfléchit…";
     return etat.echec ? "Vous êtes en échec !" : "À vous de jouer !";
 }
 
@@ -325,6 +233,3 @@ function message(texte) {
     document.getElementById("infos").textContent = texte;
 }
 
-function majBoutons() {
-    document.querySelectorAll("#boutons button").forEach(b => b.disabled = occupe);
-}

@@ -1,34 +1,27 @@
 importScripts("moteur.js");
 
-let module = null;
-const pret = MoteurEchecs().then((m) => {
-    module = m;
-    module._wasm_init();
-});
+const pret = MoteurEchecs().then((m) => { m._wasm_init(); return m; });
 
-self.onmessage = async (e) => {
-    const { id, action, payload } = e.data;
+self.onmessage = async ({ data }) => {
+    const { n, fen, coups, deux, humain, temps, analyser } = data;
     try {
-        await pret;
-        let ptr;
-        if (action === "etat") {
-            ptr = module._wasm_etat();
-        } else if (action === "nouvelle") {
-            ptr = module._wasm_nouvelle(payload.humain === "W" ? 1 : 0);
-        } else if (action === "coup") {
-            ptr = module._wasm_coup(payload.o, payload.d, payload.p);
-            if (!module.UTF8ToString(ptr)) {
-                ptr = module._wasm_etat(); // Coup désynchronisé : on renvoie l'état réel
-            }
-        } else if (action === "ia") {
-            ptr = module._wasm_ia(payload.temps);
-        } else {
-            throw new Error("Action inconnue : " + action);
+        const m = await pret;
+        if (!m.ccall("wasm_charger", "number", ["string"], [fen])) return postMessage({ n, erreur: "position impossible" });
+        for (const coup of coups) {
+            m._wasm_humain(0);
+            m._wasm_coup(...coup);
         }
-
-        const data = JSON.parse(module.UTF8ToString(ptr));
-        self.postMessage({ type: "reponse", id, ok: true, data });
+        const couleur = () => m._wasm_humain(deux ? 0 : humain === "W" ? 1 : -1);
+        couleur();
+        if (analyser) return m._wasm_analyser(3600);
+        const etat = JSON.parse(m.UTF8ToString(m._wasm_etat()));
+        postMessage({ n, etat });
+        if (deux || etat.trait === humain || etat.etat !== 0) return;
+        m._wasm_ia(temps);
+        const v = m._wasm_dernier();
+        couleur();
+        postMessage({ n, etat: JSON.parse(m.UTF8ToString(m._wasm_etat())), joue: [v & 255, v >> 8 & 255, v >> 16] });
     } catch (err) {
-        self.postMessage({ type: "reponse", id, ok: false, erreur: err.message });
+        postMessage({ n, erreur: err.message });
     }
 };

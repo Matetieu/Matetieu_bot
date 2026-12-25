@@ -1,137 +1,96 @@
-// Règles côté page : mode deux joueurs, éditeur de position, paramètres, flèche
-let edition = false, partie = null, outil = "";
+// Déroulement de la partie, éditeur de position, paramètres, flèche
+let edition = false, outil = "";
 const $ = (id) => document.getElementById(id);
 const DEPART = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
-const CAVALIER = [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
-const DROIT = [[1,0],[-1,0],[0,1],[0,-1]], DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]];
-const camp = (p) => !p ? "" : p === p.toUpperCase() ? "W" : "B";
-const autre = (c) => c === "W" ? "B" : "W";
-const vers = (s, dx, dy) => { const x = s % 8 + dx, y = (s >> 3) + dy; return x < 0 || x > 7 || y < 0 || y > 7 ? -1 : y * 8 + x; };
+let partie = { fen: DEPART, coups: [], deux: false, humain: "B" };
+let bot = null, analyseur = null, num = 0;
 
-function attaquee(b, s, par) {
-    const est = (n, types) => n >= 0 && camp(b[n]) === par && types.includes(b[n].toLowerCase());
-    const dy = par === "W" ? -1 : 1;
-    if (est(vers(s, 1, dy), "p") || est(vers(s, -1, dy), "p")) return true;
-    if (CAVALIER.some(d => est(vers(s, ...d), "n")) || [...DROIT, ...DIAG].some(d => est(vers(s, ...d), "k"))) return true;
-    return [[DROIT, "rq"], [DIAG, "bq"]].some(([dirs, types]) => dirs.some(d => {
-        let n = vers(s, ...d);
-        while (n >= 0 && !b[n]) n = vers(n, ...d);
-        return est(n, types);
-    }));
+function creer(recevoir) {
+    const w = new Worker("worker.js");
+    w.onmessage = (e) => recevoir(e.data);
+    w.onerror = (e) => message("Erreur moteur : " + e.message);
+    return w;
 }
-const enEchec = (b, c) => attaquee(b, b.indexOf(c === "W" ? "K" : "k"), autre(c));
+const demande = (analyser) => ({ ...partie, n: num, analyser, temps: Number($("temps").value) });
 
-function appliquer(p, [o, d, promo]) {
-    const b = [...p.b], piece = b[o], type = piece.toLowerCase(), prise = b[d] !== "";
-    b[d] = piece; b[o] = "";
-    if (type === "p" && d === p.ep) b[d + (p.t === "W" ? -8 : 8)] = "";
-    if (promo) { const l = { 5: "q", 4: "r", 2: "b", 3: "n" }[promo]; b[d] = p.t === "W" ? l.toUpperCase() : l; }
-    if (type === "k" && Math.abs(d - o) === 2) {
-        const tour = d > o ? o + 3 : o - 4;
-        b[(o + d) / 2] = b[tour]; b[tour] = "";
+// Arrête l'analyse, et la réflexion du bot s'il est en train de jouer
+function interrompre() {
+    num++;
+    analyseur?.terminate();
+    analyseur = null;
+    if (occupe) { bot?.terminate(); bot = null; occupe = false; }
+    fermerPromotion();
+}
+function actualiser() {
+    interrompre();
+    occupe = true;
+    bot ||= creer(recevoir);
+    bot.postMessage(demande(false));
+    [...$("mode").children].forEach((b, i) => b.classList.toggle("actif", i === Number(partie.deux)));
+}
+const orienter = () => etat.humain = partie.deux && $("opt-tourner").checked ? etat.trait : partie.humain;
+
+function recevoir(msg) {
+    if (msg.type === "analyse") return afficherAnalyse(msg.analyse);
+    if (msg.n !== num) return;
+    if (msg.erreur) {
+        occupe = false;
+        edition = true;
+        $("editeur").hidden = false;
+        return message("Erreur : " + msg.erreur);
     }
-    const perdus = { 0: "Q", 7: "K", 4: "KQ", 56: "q", 63: "k", 60: "kq" };
-    const roques = [...p.roques].filter(r => !((perdus[o] || "") + (perdus[d] || "")).includes(r)).join("");
-    return { b, t: autre(p.t), roques, ep: type === "p" && Math.abs(d - o) === 16 ? (o + d) / 2 : -1,
-        demi: type === "p" || prise ? 0 : p.demi + 1 };
+    if (msg.joue) partie.coups.push(msg.joue);
+    etat = msg.etat;
+    etat.deux = partie.deux;
+    if (etat.deux) etat.analyse = null;
+    orienter();
+    occupe = !etat.deux && etat.trait !== partie.humain && etat.etat === 0;
+    selection = null;
+    afficher();
+    if (!occupe) analyser();
 }
 
-function coupsLegaux(p) {
-    const liste = [], { b, t } = p, sens = t === "W" ? 1 : -1;
-    b.forEach((piece, o) => {
-        if (camp(piece) !== t) return;
-        const type = piece.toLowerCase();
-        const ajouter = (d) => {
-            if (enEchec(appliquer(p, [o, d, 0]).b, t)) return;
-            if (type === "p" && (d < 8 || d > 55)) [5, 4, 2, 3].forEach(c => liste.push([o, d, c]));
-            else liste.push([o, d, 0]);
-        };
-        if (type === "p") {
-            const un = vers(o, 0, sens);
-            if (un >= 0 && !b[un]) {
-                ajouter(un);
-                if ((o >> 3) === (t === "W" ? 1 : 6) && !b[un + 8 * sens]) ajouter(un + 8 * sens);
-            }
-            for (const dx of [-1, 1]) {
-                const d = vers(o, dx, sens);
-                if (d >= 0 && (camp(b[d]) === autre(t) || d === p.ep)) ajouter(d);
-            }
-            return;
-        }
-        const dirs = { n: CAVALIER, b: DIAG, r: DROIT }[type] || [...DROIT, ...DIAG];
-        for (const dir of dirs) {
-            let d = vers(o, ...dir);
-            while (d >= 0 && camp(b[d]) !== t) {
-                ajouter(d);
-                if (b[d] || type === "n" || type === "k") break;
-                d = vers(d, ...dir);
-            }
-        }
-        if (type === "k" && !enEchec(b, t)) {
-            const [petit, grand] = t === "W" ? "KQ" : "kq";
-            const libre = (...cases) => cases.every(n => !b[n]);
-            if (p.roques.includes(petit) && libre(o + 1, o + 2) && !attaquee(b, o + 1, autre(t))) ajouter(o + 2);
-            if (p.roques.includes(grand) && libre(o - 1, o - 2, o - 3) && !attaquee(b, o - 1, autre(t))) ajouter(o - 2);
-        }
-    });
-    return liste;
+// Meilleur coup du camp au trait, jusqu'à ce que le joueur joue
+function analyser() {
+    analyseur?.terminate();
+    analyseur = null;
+    if (etat.etat !== 0 || !["opt-barre", "opt-stats", "opt-fleche"].some(id => $(id).checked)) return;
+    if (etat.coups.length === 1) return fleche(etat.coups[0]);
+    analyseur = creer(d => d.type === "analyse" && afficherAnalyse({ ...d.analyse, direct: true }));
+    analyseur.postMessage(demande(true));
 }
 
-function lireFEN(fen) {
-    const [plan, trait = "w", roques = "-", ep = "-"] = fen.trim().split(/\s+/);
-    const rangs = plan.split("/").reverse().map(r => [...r].flatMap(c => /\d/.test(c) ? Array(+c).fill("") : [c]));
-    const b = rangs.flat();
-    if (rangs.length !== 8 || rangs.some(r => r.length !== 8) || b.some(c => c && !/^[pnbrqk]$/i.test(c)))
-        throw new Error("FEN illisible");
-    const t = trait === "b" ? "B" : "W";
-    if (["K", "k"].some(k => b.filter(c => c === k).length !== 1)) throw new Error("il faut un roi de chaque couleur");
-    if (b.some((c, i) => /p/i.test(c) && (i < 8 || i > 55))) throw new Error("pas de pion sur la première ou la dernière rangée");
-    if (enEchec(b, autre(t))) throw new Error("le camp qui n'a pas le trait est en échec");
-    const places = { K: [4, 7], Q: [4, 0], k: [60, 63], q: [60, 56] };
-    const droits = [..."KQkq"].filter(r => roques.includes(r) && b[places[r][0]] === (r < "a" ? "K" : "k") && b[places[r][1]] === (r < "a" ? "R" : "r")).join("");
-    const caseEp = /^[a-h][36]$/.test(ep) ? ep.charCodeAt(0) - 97 + 8 * (ep[1] - 1) : -1;
-    return { b, t, roques: droits, ep: caseEp, demi: 0 };
+function commencer(fen, humain) {
+    interrompre();
+    bot?.terminate();
+    bot = null;
+    edition = false;
+    $("editeur").hidden = true;
+    partie = { fen, coups: [], deux: partie.deux, humain };
+    actualiser();
+}
+const nouvellePartie = (couleur) => commencer(DEPART, couleur);
+function jouer(origine, destination, promotion) {
+    partie.coups.push([origine, destination, promotion || 0]);
+    actualiser();
+}
+function changerMode(deux) {
+    if (deux === partie.deux) return;
+    partie.deux = deux;
+    // Contre le bot, on garde le camp qui a le trait
+    if (!deux && etat) partie.humain = etat.trait;
+    if (edition) [...$("mode").children].forEach((b, i) => b.classList.toggle("actif", i === Number(deux)));
+    else actualiser();
 }
 
 const grille = (b) => [7, 6, 5, 4, 3, 2, 1, 0].map(y => b.slice(y * 8, y * 8 + 8));
-const cle = (p) => p.b.join() + p.t + p.roques + p.ep;
-
-function montrer(dernier) {
-    const p = partie.pos, coups = coupsLegaux(p), echec = enEchec(p.b, p.t);
-    const reste = p.b.filter(c => c && !/k/i.test(c));
-    let fin = 0, motif = "";
-    if (!coups.length) { fin = echec ? (p.t === "W" ? 3 : 2) : 1; motif = "pat"; }
-    else if (p.demi >= 100) { fin = 1; motif = "50 coups"; }
-    else if (partie.vues[cle(p)] >= 3 || !reste.length || (reste.length === 1 && /[nb]/i.test(reste[0]))) fin = 1;
-    etat = { deux: true, plateau: grille(p.b), trait: p.t, humain: $("opt-tourner").checked ? p.t : "W",
-        etat: fin, motif, echec, dernier, analyse: null, coups: fin ? [] : coups };
-    selection = null;
-    afficher();
-}
-
-function deuxJoueurs(fen) {
-    if (occupe) return;
-    try { partie = { pos: lireFEN(fen), vues: {} }; }
-    catch (e) { return message("Position refusée : " + e.message); }
-    partie.vues[cle(partie.pos)] = 1;
-    edition = false;
-    $("editeur").hidden = true;
-    montrer(null);
-    appliquerOptions();
-}
-
-function jouerLocal(coup) {
-    partie.pos = appliquer(partie.pos, coup);
-    partie.vues[cle(partie.pos)] = (partie.vues[cle(partie.pos)] || 0) + 1;
-    montrer([coup[0], coup[1]]);
-}
-
+const lirePlan = (fen) => fen.split(" ")[0].split("/").reverse().flatMap(r => [...r].flatMap(c => /\d/.test(c) ? Array(+c).fill("") : [c]));
 const texteLocal = () => etat.etat === 2 ? "Échec et mat : les blancs gagnent" : etat.etat === 3 ? "Échec et mat : les noirs gagnent"
     : etat.etat === 1 ? "Match nul" : "Aux " + (etat.trait === "W" ? "blancs" : "noirs") + " de jouer" + (etat.echec ? " (échec)" : "");
 
 // Éditeur : on choisit une pièce, puis on clique sur les cases
 function ouvrirEditeur() {
-    if (occupe) return;
+    interrompre();
     const b = etat.plateau.slice().reverse().flat();
     $("fen").value = versFEN(b, etat.trait);
     $("editeur").hidden = false;
@@ -160,7 +119,7 @@ function poser(n) {
 function fleche(coup) {
     const svg = $("fleche");
     svg.replaceChildren();
-    if (!coup || !$("opt-fleche").checked || etat?.deux) return;
+    if (!coup || !$("opt-fleche").checked) return;
     const base = svg.getBoundingClientRect();
     const [a, z] = [coup[0], coup[1]].map(n => {
         const r = cellule(n).getBoundingClientRect();
@@ -174,9 +133,8 @@ function fleche(coup) {
 }
 
 function appliquerOptions() {
-    const deux = !!etat?.deux;
-    $("barre").hidden = deux || !$("opt-barre").checked;
-    $("stats").hidden = deux || !$("opt-stats").checked;
+    $("barre").hidden = !$("opt-barre").checked;
+    $("stats").hidden = !$("opt-stats").checked;
 }
 
 function initOptions() {
@@ -186,9 +144,10 @@ function initOptions() {
         caseOpt.addEventListener("change", () => {
             try { localStorage.setItem(id, caseOpt.checked ? "1" : "0"); } catch (e) { }
             appliquerOptions();
-            if (!etat) return;
-            if (etat.deux && partie && !edition) montrer(etat.dernier);
-            else afficher();
+            if (!etat || edition || occupe) return;
+            orienter();
+            afficher();
+            analyser();
         });
     }
     for (const p of [..."KQRBNPkqrbnp", ""]) {
@@ -202,11 +161,12 @@ function initOptions() {
         $("palette").appendChild(bouton);
     }
     $("palette").lastChild.click();
-    $("deux").onclick = () => deuxJoueurs(DEPART);
+    [...$("mode").children].forEach((b, i) => b.onclick = () => changerMode(i === 1));
+    appliquerOptions();
     $("editer").onclick = ouvrirEditeur;
-    $("lancer").onclick = () => deuxJoueurs($("fen").value);
-    $("vider").onclick = () => { $("fen").value = "4k3/8/8/8/8/8/8/4K3 w - -"; montrerEdition(lireFEN($("fen").value).b); };
-    $("fen").onchange = () => { try { montrerEdition(lireFEN($("fen").value).b); } catch (e) { message("Position refusée : " + e.message); } };
+    $("lancer").onclick = () => commencer($("fen").value, $("camp").value);
+    $("vider").onclick = () => { $("fen").value = "4k3/8/8/8/8/8/8/4K3 w - -"; montrerEdition(lirePlan($("fen").value)); };
+    $("fen").onchange = () => { const b = lirePlan($("fen").value); if (b.length === 64) montrerEdition(b); else message("FEN illisible"); };
     $("trait").onchange = () => {
         const f = $("fen").value.split(" ");
         f[1] = $("trait").value;

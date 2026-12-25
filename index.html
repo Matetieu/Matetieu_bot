@@ -2,7 +2,7 @@
 <html lang="fr">
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#1d2b36" />
+        <meta name="theme-color" content="#16291f" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -147,9 +147,10 @@
                     <div id="editeur" hidden>
                         <div id="palette"></div>
                         <label>Trait <select id="trait"><option value="w">Blancs</option><option value="b">Noirs</option></select></label>
+                        <label>Contre le bot, vous jouez <select id="camp"><option value="W">les blancs</option><option value="B">les noirs</option></select></label>
                         <input id="fen" aria-label="Position FEN" spellcheck="false">
                         <button id="vider">Vider l’échiquier</button>
-                        <button id="lancer">Jouer à deux depuis cette position</button>
+                        <button id="lancer">Jouer cette position</button>
                     </div>
                     <details><summary>Paramètres</summary><label><input type="checkbox" id="opt-barre" checked> Barre d’évaluation</label><label><input type="checkbox" id="opt-stats" checked> Statistiques</label><label><input type="checkbox" id="opt-fleche" checked> Flèche du meilleur coup</label><label><input type="checkbox" id="opt-tourner"> Tourner l’échiquier à deux</label></details>
                     <label for="temps">Temps de réflexion</label>
@@ -162,8 +163,8 @@
                         <option value="30">30 secondes</option>
                         <option value="60">1 minute</option>
                     </select>
+                    <div id="mode"><button>Jouer contre Matetieu_bot</button><button>Jouer à deux joueurs</button></div>
                     <div id="boutons">
-                        <button id="deux">Partie à deux joueurs</button>
                         <button id="editer">Position personnalisée</button>
                         <button id="jouer-blancs">Nouvelle partie avec les blancs</button>
                         <button id="jouer-noirs">Nouvelle partie avec les noirs</button>
