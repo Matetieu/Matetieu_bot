@@ -46,6 +46,7 @@ async function demarrer() {
         navigator.serviceWorker.register("./sw.js").catch(() => { });
     }
 
+    initOptions();
     initWorker();
     if (await echanger("etat")) await tourIA();
 }
@@ -81,11 +82,14 @@ async function tourIA() {
 async function nouvellePartie(couleur) {
     if (occupe) return;
     fermerPromotion();
-    if (await echanger("nouvelle", { humain: couleur })) await tourIA();
+    edition = false;
+    $("editeur").hidden = true;
+    if (await echanger("nouvelle", { humain: couleur })) { appliquerOptions(); await tourIA(); }
 }
 
 async function jouer(origine, destination, promotion) {
     fermerPromotion();
+    if (etat.deux) return jouerLocal([origine, destination, promotion]);
     if (await echanger("coup", { o: origine, d: destination, p: promotion })) await tourIA();
 }
 
@@ -139,6 +143,7 @@ async function lireReponse(reponse) {
 function clicCase(evenement) {
     const cellule = evenement.target.closest("td[data-case]");
     if (!cellule || occupe || !etat) return;
+    if (edition) return poser(Number(cellule.dataset.case));
 
     const numero = Number(cellule.dataset.case);
     const choix = etat.coups.filter(c => c[0] === selection && c[1] === numero);
@@ -164,7 +169,7 @@ function demanderPromotion(origine, destination) {
     for (const [code, lettre] of promotions) {
         const bouton = document.createElement("button");
         const img = document.createElement("img");
-        const piece = etat.humain === "W" ? lettre.toUpperCase() : lettre;
+        const piece = etat.trait === "W" ? lettre.toUpperCase() : lettre;
         img.src = pieces[piece];
         img.alt = { q: "Dame", r: "Tour", b: "Fou", n: "Cavalier" }[lettre];
         bouton.title = img.alt;
@@ -230,6 +235,7 @@ function nomCase(numero) {
 
 function afficherAnalyse(a) {
     const ecrire = (id, texte) => { document.getElementById(id).textContent = texte; };
+    fleche(a && a.coup);
 
     if (!a) {
         ["profondeur", "score", "coup", "noeuds", "table", "temps"].forEach(n => ecrire("stat-" + n, "–"));
@@ -301,6 +307,7 @@ function afficherReperes() {
 }
 
 function texteEtat() {
+    if (etat.deux) return texteLocal();
     if (etat.etat === 2 || etat.etat === 3) {
         const gagnant = etat.etat === 2 ? "W" : "B";
         return "Échec et mat : " + (gagnant === etat.humain ? "vous avez gagné !" : "l'IA a gagné.");
