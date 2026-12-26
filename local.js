@@ -1,5 +1,5 @@
 // Déroulement de la partie, éditeur de position, paramètres, flèche
-let edition = false, outil = "";
+let edition = false, outil = "", avantEdition = null;
 const $ = (id) => document.getElementById(id);
 const DEPART = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
 let partie = { fen: DEPART, coups: [], deux: false, humain: "B" };
@@ -26,7 +26,21 @@ function actualiser() {
     occupe = true;
     bot ||= creer(recevoir);
     bot.postMessage(demande(false));
-    [...$("mode").children].forEach((b, i) => b.classList.toggle("actif", i === Number(partie.deux)));
+    montrerMode();
+}
+function montrerMode() {
+    [...$("mode").children].forEach((b, i) => {
+        b.classList.toggle("actif", i === Number(partie.deux));
+        b.setAttribute("aria-pressed", i === Number(partie.deux));
+    });
+    $("choix-camp").hidden = partie.deux; // À deux, personne n’affronte le bot
+    $("titre-nouvelle").textContent = partie.deux ? "Camp en bas" : "Votre camp";
+}
+function montrerEditeur(ouvert) {
+    edition = ouvert;
+    $("editeur").hidden = !ouvert;
+    $("actions").hidden = ouvert;
+    appliquerOptions();
 }
 const orienter = () => etat.humain = partie.deux && $("opt-tourner").checked ? etat.trait : partie.humain;
 
@@ -35,8 +49,7 @@ function recevoir(msg) {
     if (msg.n !== num) return;
     if (msg.erreur) {
         occupe = false;
-        edition = true;
-        $("editeur").hidden = false;
+        montrerEditeur(true);
         return message("Erreur : " + msg.erreur);
     }
     if (msg.joue) partie.coups.push(msg.joue);
@@ -54,7 +67,7 @@ function recevoir(msg) {
 function analyser() {
     analyseur?.terminate();
     analyseur = null;
-    if (etat.etat !== 0 || !["opt-barre", "opt-stats", "opt-fleche"].some(id => $(id).checked)) return;
+    if (etat.etat !== 0 || !["opt-barre", "opt-detail", "opt-stats", "opt-fleche"].some(id => $(id).checked)) return;
     if (etat.coups.length === 1) return fleche(etat.coups[0]);
     analyseur = creer(d => {
         if (d.erreur) return message("Erreur d’analyse : " + d.erreur);
@@ -69,8 +82,7 @@ function commencer(fen, humain) {
     interrompre();
     bot?.terminate();
     bot = null;
-    edition = false;
-    $("editeur").hidden = true;
+    montrerEditeur(false);
     partie = { fen, coups: [], deux: partie.deux, humain };
     actualiser();
 }
@@ -84,7 +96,7 @@ function changerMode(deux) {
     partie.deux = deux;
     // Contre le bot, on garde le camp qui a le trait
     if (!deux && etat) partie.humain = etat.trait;
-    if (edition) [...$("mode").children].forEach((b, i) => b.classList.toggle("actif", i === Number(deux)));
+    if (edition) montrerMode();
     else actualiser();
 }
 
@@ -96,13 +108,18 @@ const texteLocal = () => etat.etat === 2 ? "Échec et mat : les blancs gagnent" 
 // Éditeur : on choisit une pièce, puis on clique sur les cases
 function ouvrirEditeur() {
     interrompre();
+    avantEdition = partie;
     const b = etat ? etat.plateau.slice().reverse().flat() : lirePlan(DEPART);
     $("fen").value = versFEN(b, etat?.trait || "W");
-    $("editeur").hidden = false;
     $("camp").value = partie.humain;
-    edition = true;
+    montrerEditeur(true);
     montrerEdition(b);
-    appliquerOptions();
+}
+// Reprend la partie là où elle en était
+function annulerEdition() {
+    partie = { ...avantEdition, deux: partie.deux };
+    montrerEditeur(false);
+    actualiser();
 }
 function versFEN(b, t) {
     const plan = grille(b).map(r => r.map(c => c || "1").join("").replace(/1+/g, s => s.length)).join("/");
@@ -142,11 +159,14 @@ function fleche(coup) {
 
 function appliquerOptions() {
     $("barre").hidden = !$("opt-barre").checked;
-    $("stats").hidden = !$("opt-stats").checked;
+    $("detail").hidden = !$("opt-detail").checked;
+    document.documentElement.classList.toggle("avec-detail", $("opt-detail").checked);
+    cacherBulle();
+    $("stats").hidden = edition || !$("opt-stats").checked;
 }
 
 function initOptions() {
-    for (const id of ["opt-barre", "opt-stats", "opt-fleche", "opt-tourner"]) {
+    for (const id of ["opt-barre", "opt-detail", "opt-stats", "opt-fleche", "opt-tourner"]) {
         const caseOpt = $(id);
         try { const v = localStorage.getItem(id); if (v !== null) caseOpt.checked = v === "1"; } catch (e) { }
         caseOpt.addEventListener("change", () => {
@@ -161,7 +181,7 @@ function initOptions() {
     for (const p of [..."KQRBNPkqrbnp", ""]) {
         const bouton = document.createElement("button");
         if (p) bouton.innerHTML = `<img src="${pieces[p]}" alt="${p}">`;
-        else bouton.textContent = "Gomme";
+        else bouton.textContent = "Effacer";
         bouton.onclick = () => {
             outil = p;
             [...$("palette").children].forEach(x => x.classList.toggle("actif", x === bouton));
@@ -170,8 +190,21 @@ function initOptions() {
     }
     $("palette").lastChild.click();
     [...$("mode").children].forEach((b, i) => b.onclick = () => changerMode(i === 1));
+    initDetail();
     appliquerOptions();
     $("editer").onclick = ouvrirEditeur;
+    $("annuler").onclick = annulerEdition;
+    $("nouvelle").onclick = () => $("dialogue-nouvelle").showModal();
+    $("regler").onclick = () => $("dialogue-reglages").showModal();
+    for (const d of document.querySelectorAll("dialog")) {
+        d.addEventListener("click", (e) => { // Un appui en dehors, ou sur un bouton, referme
+            if (e.target === d || e.target.closest("button")) d.close();
+        });
+    }
+    try { $("stats").open = localStorage.getItem("stats-ouvertes") === "1"; } catch (e) { }
+    $("stats").addEventListener("toggle", () => {
+        try { localStorage.setItem("stats-ouvertes", $("stats").open ? "1" : "0"); } catch (e) { }
+    });
     $("lancer").onclick = () => commencer($("fen").value, $("camp").value);
     $("vider").onclick = () => { $("fen").value = "4k3/8/8/8/8/8/8/4K3 w - -"; montrerEdition(lirePlan($("fen").value)); };
     $("fen").onchange = () => { const b = lirePlan($("fen").value); if (b.length === 64) montrerEdition(b); else message("FEN illisible"); };

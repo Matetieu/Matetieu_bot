@@ -10,21 +10,23 @@
         <link rel="manifest" href="manifest.json" />
         <link rel="apple-touch-icon" href="icons/icon-180.png" />
         <meta charset="utf-8" />
-        <title>Echecs</title>
+        <title>Échecs</title>
         <link rel="stylesheet" href="style.css" />
         <script src="script.js"></script>
+        <script src="detail.js"></script>
         <script src="local.js"></script>
         <link rel="icon" href="icons/icon-192.png" />
     </head>
 
     <body onload="demarrer()">
         <div id="titre">
-            <h1>Echecs</h1>
+            <h1>Échecs</h1>
         </div>
 
         <div id="centre">
             <div id="infos" aria-live="polite"></div>
             <div id="jeu">
+                <div id="detail" role="img" aria-label="Évaluation détaillée"></div>
                 <div id="barre">
                     <div id="barre-blancs"></div>
                     <span id="barre-score"></span>
@@ -134,43 +136,69 @@
                     <svg id="fleche" aria-hidden="true"></svg>
                 </div>
                 <div id="panneau">
-                    <div id="stats">
-                    <div id="profondeur">Profondeur <strong id="stat-profondeur">–</strong></div>
-                    <dl>
-                        <dt>Évaluation</dt><dd id="stat-score">–</dd>
-                        <dt>Meilleur coup</dt><dd id="stat-coup">–</dd>
-                        <dt>Positions explorées</dt><dd id="stat-noeuds">–</dd>
-                        <dt>Table Zobrist</dt><dd id="stat-table">–</dd>
-                        <dt>Atteinte en</dt><dd id="stat-temps">–</dd>
-                    </dl>
+                    <details id="stats">
+                        <summary><span>Prof. <b id="stat-profondeur">–</b></span><b id="stat-score">–</b><span id="stat-coup">–</span></summary>
+                        <table id="criteres">
+                            <thead><tr><th scope="col">Critère</th><th scope="col">Blancs</th><th scope="col">Noirs</th><th scope="col">Écart</th></tr></thead>
+                            <tbody></tbody>
+                            <tfoot><tr><th scope="row" colspan="3" id="total-nom">Total</th><td id="total-score">–</td></tr></tfoot>
+                        </table>
+                        <p id="reduction"></p>
+                        <dl>
+                            <dt>Positions</dt><dd id="stat-noeuds">–</dd>
+                            <dt>Table</dt><dd id="stat-table">–</dd>
+                            <dt>Temps</dt><dd id="stat-temps">–</dd>
+                        </dl>
+                    </details>
+                    <div id="mode" class="choix" role="group" aria-label="Adversaire"><button>Bot</button><button>2 joueurs</button></div>
+                    <div id="actions">
+                        <button id="nouvelle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouvelle</button>
+                        <button id="editer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>Éditer</button>
+                        <button id="regler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5"/></svg>Réglages</button>
                     </div>
                     <div id="editeur" hidden>
                         <div id="palette"></div>
-                        <label>Trait <select id="trait"><option value="w">Blancs</option><option value="b">Noirs</option></select></label>
-                        <label>Contre le bot, vous jouez <select id="camp"><option value="W">les blancs</option><option value="B">les noirs</option></select></label>
-                        <input id="fen" aria-label="Position FEN" spellcheck="false">
-                        <button id="vider">Vider l’échiquier</button>
-                        <button id="lancer">Jouer cette position</button>
-                    </div>
-                    <details><summary>Paramètres</summary><label><input type="checkbox" id="opt-barre" checked> Barre d’évaluation</label><label><input type="checkbox" id="opt-stats" checked> Statistiques</label><label><input type="checkbox" id="opt-fleche" checked> Flèche du meilleur coup</label><label><input type="checkbox" id="opt-tourner"> Tourner l’échiquier à deux</label></details>
-                    <label for="temps">Temps de réflexion</label>
-                    <select id="temps">
-                        <option value="1">1 seconde</option>
-                        <option value="2">2 secondes</option>
-                        <option value="5">5 secondes</option>
-                        <option value="10" selected>10 secondes</option>
-                        <option value="20">20 secondes</option>
-                        <option value="30">30 secondes</option>
-                        <option value="60">1 minute</option>
-                    </select>
-                    <div id="mode"><button>Jouer contre Matetieu_bot</button><button>Jouer à deux joueurs</button></div>
-                    <div id="boutons">
-                        <button id="editer">Position personnalisée</button>
-                        <button id="jouer-blancs">Nouvelle partie avec les blancs</button>
-                        <button id="jouer-noirs">Nouvelle partie avec les noirs</button>
+                        <div class="ligne">
+                            <label>Trait <select id="trait"><option value="w">Blancs</option><option value="b">Noirs</option></select></label>
+                            <label id="choix-camp">Vous <select id="camp"><option value="W">Blancs</option><option value="B">Noirs</option></select></label>
+                        </div>
+                        <label class="fen">FEN <input id="fen" spellcheck="false" autocomplete="off"></label>
+                        <div class="ligne">
+                            <button id="vider">Vider</button>
+                            <button id="annuler">Annuler</button>
+                            <button id="lancer" class="principal">Jouer</button>
+                        </div>
                     </div>
                 </div>
             </div>
+            <dialog id="dialogue-nouvelle" aria-labelledby="titre-nouvelle">
+                <h2 id="titre-nouvelle">Votre camp</h2>
+                <div class="ligne">
+                    <button id="jouer-blancs"><img src="images/KW.png" alt="">Blancs</button>
+                    <button id="jouer-noirs"><img src="images/KB.png" alt="">Noirs</button>
+                </div>
+            </dialog>
+            <dialog id="dialogue-reglages" aria-labelledby="titre-reglages">
+                <h2 id="titre-reglages">Réglages</h2>
+                <label>Temps du bot
+                    <select id="temps">
+                        <option value="1">1 s</option>
+                        <option value="2">2 s</option>
+                        <option value="5">5 s</option>
+                        <option value="10" selected>10 s</option>
+                        <option value="20">20 s</option>
+                        <option value="30">30 s</option>
+                        <option value="60">1 min</option>
+                    </select>
+                </label>
+                <label>Barre d’évaluation <input type="checkbox" id="opt-barre" checked></label>
+                <label>Barre détaillée <input type="checkbox" id="opt-detail" checked></label>
+                <label>Analyse <input type="checkbox" id="opt-stats" checked></label>
+                <label>Flèche du meilleur coup <input type="checkbox" id="opt-fleche" checked></label>
+                <label>Tourner l’échiquier à deux <input type="checkbox" id="opt-tourner"></label>
+                <button class="principal fermer">Terminé</button>
+            </dialog>
+            <div id="bulle" role="tooltip" hidden></div>
             <div id="promotion-overlay" hidden>
                 <div id="promotion-modal" role="dialog" aria-modal="true" aria-labelledby="promotion-titre">
                     <p id="promotion-titre">Choisissez une pièce</p>

@@ -1,9 +1,10 @@
-const CACHE = "echecs-v5";
+const CACHE = "echecs-v9";
 const ASSETS = [
     "./",
     "./index.html",
     "./style.css",
     "./script.js",
+    "./detail.js",
     "./local.js",
     "./worker.js",
     "./moteur.js",

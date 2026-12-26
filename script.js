@@ -1,5 +1,5 @@
 async function demarrer() {
-    document.querySelector("table").addEventListener("click", clicCase);
+    document.querySelector("#echiquier table").addEventListener("click", clicCase);
     document.getElementById("jouer-blancs").addEventListener("click", () => nouvellePartie("W"));
     document.getElementById("jouer-noirs").addEventListener("click", () => nouvellePartie("B"));
 
@@ -147,7 +147,10 @@ function afficherAnalyse(a) {
 
     if (!a) {
         ["profondeur", "score", "coup", "noeuds", "table", "temps"].forEach(n => ecrire("stat-" + n, "–"));
-        if (!etat.dernier) afficherBarre(50, "0.0", true); // Nouvelle partie
+        if (!etat.dernier) { // Nouvelle partie
+            donnerCriteres(null, 0, 0);
+            afficherBarre(50, "0.0", true);
+        }
         return;
     }
 
@@ -160,14 +163,15 @@ function afficherAnalyse(a) {
         if (etat.trait === etat.humain && !a.direct) demiCoups--; // L'IA a déjà joué le premier
         const coups = Math.max(1, Math.ceil(demiCoups / 2));
         part = blancsDevant ? 100 : 0;
-        court = "M" + coups;
+        court = "#" + coups;
         long = "mat en " + coups + (blancsDevant ? " (blancs)" : " (noirs)");
     } else {
         // Courbe en S : un pion d'avance donne environ 60 % de la barre
-        part = Math.min(96, Math.max(4, 100 / (1 + Math.exp(-a.score / 2.5))));
-        court = valeur.toFixed(1);
-        long = (a.score > 0 ? "+" : "") + a.score.toFixed(2);
+        part = Math.min(92, Math.max(8, 100 / (1 + Math.exp(-a.score / 2.5))));
+        court = signe(a.score, valeur < 9.95 ? 1 : 0);
+        long = signe(a.score, 2);
     }
+    suivreCriteres(a);
     afficherBarre(part, court, blancsDevant);
 
     const lettres = { 2: "F", 3: "C", 4: "T", 5: "D" };
@@ -180,8 +184,15 @@ function afficherAnalyse(a) {
     ecrire("stat-temps", (a.ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " s");
 }
 
+// "+1.8", "-0.4" ou "0.0" : jamais de signe devant un score arrondi à zéro
+function signe(score, decimales) {
+    const texte = score.toFixed(decimales);
+    return Number(texte) === 0 ? texte.replace("-", "") : (score > 0 ? "+" : "") + texte;
+}
+
 // partBlancs : hauteur blanche en % ; le texte se place du côté du camp en tête
 function afficherBarre(partBlancs, texte, blancsDevant) {
+    afficherDetail(partBlancs); // Même séparation ; disparaît à 0 et 100 % (mat)
     const retourne = etat.humain === "B";
     const blanc = document.getElementById("barre-blancs");
     const score = document.getElementById("barre-score");
