@@ -42,7 +42,7 @@ td.prise { background-image: radial-gradient(circle, #0000 58%, #0005 60%); }
 button, select, input:not([type=checkbox]) { font: inherit; color: var(--texte); background: var(--panneau); border: 1px solid #ffffff26; border-radius: 8px; padding: 9px 12px; }
 button { cursor: pointer; }
 button:hover { border-color: var(--or); }
-button:disabled { opacity: .5; cursor: wait; }
+button:disabled { opacity: .5; cursor: default; }
 button.principal { background: var(--or); border-color: var(--or); color: #16291f; font-weight: 600; }
 :focus-visible { outline: 2px solid var(--or); }
 /* Analyse : une ligne, le reste au clic */
@@ -63,12 +63,23 @@ button.principal { background: var(--or); border-color: var(--or); color: #16291
 #reduction:empty { display: none; }
 dl { display: grid; grid-template-columns: auto auto; gap: 4px; margin: 8px 12px 0; padding: 8px 0 12px; border-top: 1px solid #ffffff1f; font-size: 14px; }
 dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+/* En direct : les joueurs, l’adversaire en haut comme sur l’échiquier */
+#joueurs { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: var(--panneau); border-radius: 8px; }
+.joueur { display: flex; align-items: center; gap: 8px; }
+.joueur::before { content: ""; flex: none; width: 12px; height: 12px; border: 1px solid #ffffff60; border-radius: 3px; background: #0b150f; }
+.joueur.white::before { background: #fff; }
+.joueur span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.joueur b { font-variant-numeric: tabular-nums; }
+#joueurs select { background: var(--fond); width: 100%; }
+#joueurs p { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 12px; }
+#retard { opacity: .7; }
+#joueurs a { margin-left: auto; white-space: nowrap; color: var(--or); }
 .choix { display: flex; padding: 3px; background: var(--panneau); border-radius: 8px; }
-.choix button { flex: 1; border-color: transparent; border-radius: 6px; }
+.choix button { flex: 1; padding: 9px 4px; border-color: transparent; border-radius: 6px; }
 .choix .actif { background: var(--fonce); }
 .ligne { display: flex; gap: 8px; }
 .ligne > * { flex: 1; min-width: 0; }
-#actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 #actions button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; font-size: 14px; }
 #actions svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #editeur { display: flex; flex-direction: column; gap: 10px; }

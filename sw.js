@@ -1,4 +1,4 @@
-const CACHE = "echecs-v9";
+const CACHE = "echecs-v10";
 const ASSETS = [
     "./",
     "./index.html",
@@ -6,6 +6,7 @@ const ASSETS = [
     "./script.js",
     "./detail.js",
     "./local.js",
+    "./direct.js",
     "./worker.js",
     "./moteur.js",
     "./moteur.wasm",
@@ -35,6 +36,7 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
     if (e.request.method !== "GET") return;
+    if (new URL(e.request.url).origin !== location.origin) return; // Lichess : jamais par le cache
     // Le réseau d’abord : une mise à jour est prise en compte ; le cache sert hors ligne
     e.respondWith(fetch(e.request, { cache: "no-cache" }).catch(() => caches.match(e.request)));
 });

@@ -15,6 +15,7 @@
         <script src="script.js"></script>
         <script src="detail.js"></script>
         <script src="local.js"></script>
+        <script src="direct.js"></script>
         <link rel="icon" href="icons/icon-192.png" />
     </head>
 
@@ -136,6 +137,12 @@
                     <svg id="fleche" aria-hidden="true"></svg>
                 </div>
                 <div id="panneau">
+                    <div id="joueurs" hidden>
+                        <div class="joueur"><span>–</span><b></b></div>
+                        <div class="joueur"><span>–</span><b></b></div>
+                        <select id="parties" aria-label="Partie suivie" hidden></select>
+                        <p><span id="retard"></span><a id="lien-lichess" target="_blank" rel="noopener" hidden>Lichess ↗</a></p>
+                    </div>
                     <details id="stats">
                         <summary><span>Prof. <b id="stat-profondeur">–</b></span><b id="stat-score">–</b><span id="stat-coup">–</span></summary>
                         <table id="criteres">
@@ -150,10 +157,13 @@
                             <dt>Temps</dt><dd id="stat-temps">–</dd>
                         </dl>
                     </details>
-                    <div id="mode" class="choix" role="group" aria-label="Adversaire"><button>Bot</button><button>2 joueurs</button></div>
+                    <div id="mode" class="choix" role="group" aria-label="Adversaire"><button>Bot</button><button>2 joueurs</button><button>En direct</button></div>
                     <div id="actions">
                         <button id="nouvelle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouvelle</button>
                         <button id="editer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>Éditer</button>
+                        <button id="precedent" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Reculer</button>
+                        <button id="suivant" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7l-7 7"/></svg>Avancer</button>
+                        <button id="revenir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l7 7l-7 7M18 5v14"/></svg>Dernier</button>
                         <button id="regler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5"/></svg>Réglages</button>
                     </div>
                     <div id="editeur" hidden>

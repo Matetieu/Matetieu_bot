@@ -50,7 +50,7 @@ let occupe = false;   // Vrai pendant un échange avec le programme
 
 function clicCase(evenement) {
     const cellule = evenement.target.closest("td[data-case]");
-    if (!cellule || occupe || !etat) return;
+    if (!cellule || occupe || !etat || suivi) return;
     if (edition) return poser(Number(cellule.dataset.case));
 
     const numero = Number(cellule.dataset.case);
@@ -226,6 +226,7 @@ function afficherReperes() {
 }
 
 function texteEtat() {
+    if (suivi) return texteDirect();
     if (etat.deux) return texteLocal();
     if (etat.etat === 2 || etat.etat === 3) {
         const gagnant = etat.etat === 2 ? "W" : "B";

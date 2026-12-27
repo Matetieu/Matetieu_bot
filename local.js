@@ -30,8 +30,9 @@ function actualiser() {
 }
 function montrerMode() {
     [...$("mode").children].forEach((b, i) => {
-        b.classList.toggle("actif", i === Number(partie.deux));
-        b.setAttribute("aria-pressed", i === Number(partie.deux));
+        const actif = i === (suivi ? 2 : Number(partie.deux));
+        b.classList.toggle("actif", actif);
+        b.setAttribute("aria-pressed", actif);
     });
     $("choix-camp").hidden = partie.deux; // À deux, personne n’affronte le bot
     $("titre-nouvelle").textContent = partie.deux ? "Camp en bas" : "Votre camp";
@@ -42,14 +43,14 @@ function montrerEditeur(ouvert) {
     $("actions").hidden = ouvert;
     appliquerOptions();
 }
-const orienter = () => etat.humain = partie.deux && $("opt-tourner").checked ? etat.trait : partie.humain;
+const orienter = () => etat.humain = partie.deux && !suivi && $("opt-tourner").checked ? etat.trait : partie.humain;
 
 function recevoir(msg) {
     if (msg.type === "analyse") return afficherAnalyse(msg.analyse);
     if (msg.n !== num) return;
     if (msg.erreur) {
         occupe = false;
-        montrerEditeur(true);
+        if (!suivi) montrerEditeur(true);
         return message("Erreur : " + msg.erreur);
     }
     if (msg.joue) partie.coups.push(msg.joue);
@@ -92,6 +93,11 @@ function jouer(origine, destination, promotion) {
     actualiser();
 }
 function changerMode(deux) {
+    if (suivi) { // La partie d’avant reprend où elle en était
+        quitterDirect();
+        partie.deux = deux;
+        return actualiser();
+    }
     if (deux === partie.deux) return;
     partie.deux = deux;
     // Contre le bot, on garde le camp qui a le trait
@@ -189,8 +195,9 @@ function initOptions() {
         $("palette").appendChild(bouton);
     }
     $("palette").lastChild.click();
-    [...$("mode").children].forEach((b, i) => b.onclick = () => changerMode(i === 1));
+    [...$("mode").children].forEach((b, i) => b.onclick = () => i < 2 ? changerMode(i === 1) : suivi ? allerA(Infinity) : entrerDirect());
     initDetail();
+    initDirect();
     appliquerOptions();
     $("editer").onclick = ouvrirEditeur;
     $("annuler").onclick = annulerEdition;
