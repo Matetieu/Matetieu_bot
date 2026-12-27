@@ -8,7 +8,7 @@ const CRITERES = [ // Même ordre que T_Analyse.criteres
 ];
 // Les critères sont figés à cette profondeur : plus loin, les avantages se transforment en matériel.
 // Le score et la séparation des barres continuent, eux, de suivre toute la recherche.
-const PROFONDEUR_DETAIL = 10;
+const PROFONDEUR_DETAIL = 6;
 const SEGMENT_MIN = 1.6; // En % de la barre : un critère très faible reste visible
 
 let criteres = null; // Centipions : blancs (0 à 3) puis noirs (4 à 7)

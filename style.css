@@ -27,14 +27,16 @@ td.prise { background-image: radial-gradient(circle, #0000 58%, #0005 60%); }
 #barre-blancs { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: #fff; transition: height .4s; }
 #barre-score { position: absolute; left: 0; right: 0; text-align: center; font: bold 10px system-ui; }
 /* Barre détaillée : une couleur par critère, une bordure par camp */
-#detail { position: relative; width: 28px; height: calc(var(--c) * 8); overflow: hidden; border-radius: 4px; background: #5d6b63; cursor: help; }
+#detail { --bord: 3px; position: relative; width: 28px; height: calc(var(--c) * 8); overflow: hidden; border-radius: 4px; background: #5d6b63; cursor: help; }
 #detail.mat { visibility: hidden; } /* La place est gardée : l’échiquier ne bouge pas */
 .segment { position: absolute; left: 0; right: 0; container-type: size; transition: bottom .4s, height .4s; }
-.segment div { height: 100%; display: flex; justify-content: center; align-items: center; overflow: hidden; border: 2px solid #fff; border-radius: 3px; background: var(--critere); }
-.segment.noirs div { border-color: #0b150f; }
+.segment div { height: 100%; display: flex; justify-content: center; align-items: center; overflow: hidden; border: var(--bord) solid #fff; box-shadow: 0 0 0 .5px #fff; background: var(--critere); } /* L’ombre bouche les joints entre blocs */
+.segment:not(.noirs) svg { stroke: #fff; filter: drop-shadow(0 0 1px #0009); }
+.segment.noirs div { border-color: #0b150f; box-shadow: 0 0 0 .5px #0b150f; }
 .segment svg { width: 16px; height: 16px; flex: none; fill: none; stroke: #0b150f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @container (height < 22px) { .segment svg { display: none; } }
-@container (height < 8px) { .segment div { border-width: 1px; border-radius: 1px; } }
+@container (height < 14px) { .segment div { border-width: min(var(--bord), 2px); } }
+@container (height < 8px) { .segment div { border-width: 1px; } }
 #bulle { position: fixed; z-index: 5; padding: 6px 10px; border-radius: 6px; background: #0b150f; border: 1px solid #ffffff40; font-size: 14px; white-space: nowrap; pointer-events: none; transform: translateY(-50%); }
 #bulle i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
 #bulle small { display: block; opacity: .75; }
@@ -116,6 +118,7 @@ input[type=checkbox]:checked::before { transform: translateX(18px); }
     #jeu { gap: 4px; }
     :root.avec-detail { --c: calc((100vw - 84px) / 8); }
     #barre, #detail { width: 26px; }
+    #detail { --bord: 1px; }
     #barre-score { font-size: 9px; }
     #echiquier { padding: 0; }
     #echiquier td.numero, #echiquier td.lettre:first-child { width: 14px; }
@@ -129,6 +132,7 @@ input[type=checkbox]:checked::before { transform: translateX(18px); }
 @media (orientation: landscape) and (max-height: 500px) {
     :root, :root.avec-detail { --c: calc((100vh - 66px) / 8); --c: calc((100dvh - 66px) / 8); }
     #titre { display: none; }
+    #detail { --bord: 1px; }
     #centre { padding: 4px env(safe-area-inset-right) 8px env(safe-area-inset-left); }
     #infos { font-size: 14px; min-height: 20px; margin-bottom: 2px; }
     #jeu { flex-wrap: nowrap; }

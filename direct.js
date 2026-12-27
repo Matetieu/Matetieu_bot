@@ -89,7 +89,7 @@ async function suivreAutres(s, id, signal) {
 async function ouvrirPartie(s, id) {
     s.flux?.abort();
     const flux = s.flux = new AbortController();
-    Object.assign(s, { id, positions: [], vue: null, fin: null, joueurs: null, refus: "" });
+    Object.assign(s, { id, positions: [], vue: null, fin: null, joueurs: null, refus: "", entendue: false, finEntendue: false });
     partie = { fen: DEPART, coups: [], deux: true, humain: "W" };
     let essais = 0;
     while (!flux.signal.aborted && !s.fin && !s.refus) {
@@ -177,6 +177,7 @@ function montrerPosition() {
     if (!suivi) return;
     const n = vueActuelle(), cle = [suivi.id, n, partie.humain].join();
     montrerJoueurs();
+    sonFinDirect();
     if (cle === suivi.affichee) {
         if (etat) message(texteEtat());
         return;

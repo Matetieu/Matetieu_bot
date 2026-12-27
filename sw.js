@@ -1,4 +1,4 @@
-const CACHE = "echecs-v10";
+const CACHE = "echecs-v13";
 const ASSETS = [
     "./",
     "./index.html",
@@ -7,6 +7,14 @@ const ASSETS = [
     "./detail.js",
     "./local.js",
     "./direct.js",
+    "./sons.js",
+    "./sons/coup.mp3",
+    "./sons/prise.mp3",
+    "./sons/echec.mp3",
+    "./sons/debut.mp3",
+    "./sons/gagne.mp3",
+    "./sons/perdu.mp3",
+    "./sons/nulle.mp3",
     "./worker.js",
     "./moteur.js",
     "./moteur.wasm",

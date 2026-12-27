@@ -54,6 +54,7 @@ function recevoir(msg) {
         return message("Erreur : " + msg.erreur);
     }
     if (msg.joue) partie.coups.push(msg.joue);
+    const avant = etat;
     etat = msg.etat;
     etat.deux = partie.deux;
     orienter();
@@ -61,6 +62,7 @@ function recevoir(msg) {
     selection = null;
     if (etat.deux || (!occupe && etat.etat === 0)) etat.analyse = null;
     afficher();
+    sonPosition(avant);
     if (!occupe) analyser();
 }
 
@@ -86,6 +88,7 @@ function commencer(fen, humain) {
     montrerEditeur(false);
     partie = { fen, coups: [], deux: partie.deux, humain };
     actualiser();
+    jouerSon("debut");
 }
 const nouvellePartie = (couleur) => commencer(DEPART, couleur);
 function jouer(origine, destination, promotion) {
@@ -172,11 +175,12 @@ function appliquerOptions() {
 }
 
 function initOptions() {
-    for (const id of ["opt-barre", "opt-detail", "opt-stats", "opt-fleche", "opt-tourner"]) {
+    for (const id of ["opt-barre", "opt-detail", "opt-stats", "opt-fleche", "opt-tourner", "opt-sons"]) {
         const caseOpt = $(id);
         try { const v = localStorage.getItem(id); if (v !== null) caseOpt.checked = v === "1"; } catch (e) { }
         caseOpt.addEventListener("change", () => {
             try { localStorage.setItem(id, caseOpt.checked ? "1" : "0"); } catch (e) { }
+            if (id === "opt-sons") return;
             appliquerOptions();
             if (!etat || edition || occupe) return;
             orienter();
@@ -198,6 +202,7 @@ function initOptions() {
     [...$("mode").children].forEach((b, i) => b.onclick = () => i < 2 ? changerMode(i === 1) : suivi ? allerA(Infinity) : entrerDirect());
     initDetail();
     initDirect();
+    initSons();
     appliquerOptions();
     $("editer").onclick = ouvrirEditeur;
     $("annuler").onclick = annulerEdition;
