@@ -169,7 +169,7 @@ function fleche(coup) {
 function appliquerOptions() {
     $("barre").hidden = !$("opt-barre").checked;
     $("detail").hidden = !$("opt-detail").checked;
-    document.documentElement.classList.toggle("avec-detail", $("opt-detail").checked);
+    document.documentElement.classList.toggle("sans-barres", !$("opt-barre").checked && !$("opt-detail").checked);
     cacherBulle();
     $("stats").hidden = edition || !$("opt-stats").checked;
 }

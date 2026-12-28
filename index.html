@@ -6,13 +6,15 @@
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Échecs" />
+        <meta name="apple-mobile-web-app-title" content="Matetieu_bot" />
         <link rel="manifest" href="manifest.json" />
         <link rel="apple-touch-icon" href="icons/icon-180.png" />
         <meta charset="utf-8" />
-        <title>Échecs</title>
+        <title>Matetieu_bot</title>
         <link rel="stylesheet" href="style.css" />
         <script src="script.js"></script>
+        <script src="materiel.js"></script>
+        <script src="verdict.js"></script>
         <script src="detail.js"></script>
         <script src="local.js"></script>
         <script src="direct.js"></script>
@@ -22,21 +24,22 @@
 
     <body onload="demarrer()">
         <div id="titre">
-            <h1>Échecs</h1>
+            <h1>Matetieu_bot</h1>
         </div>
 
         <div id="centre">
             <div id="infos" aria-live="polite"></div>
+            <div id="statut" role="status" hidden></div>
             <div id="jeu">
                 <div id="detail" role="img" aria-label="Évaluation détaillée"></div>
                 <div id="barre">
                     <div id="barre-blancs"></div>
                     <span id="barre-score"></span>
                 </div>
+                <div id="materiel-haut" class="materiel"></div>
                 <div id="echiquier">
                     <table>
                         <tr>
-                            <td class="numero">8</td>
                             <td class="A r8 w"></td>
                             <td class="B r8 b"></td>
                             <td class="C r8 w"></td>
@@ -47,7 +50,6 @@
                             <td class="H r8 b"></td>
                         </tr>
                         <tr>
-                            <td class="numero">7</td>
                             <td class="A r7 b"></td>
                             <td class="B r7 w"></td>
                             <td class="C r7 b"></td>
@@ -58,7 +60,6 @@
                             <td class="H r7 w"></td>
                         </tr>
                         <tr>
-                            <td class="numero">6</td>
                             <td class="A r6 w"></td>
                             <td class="B r6 b"></td>
                             <td class="C r6 w"></td>
@@ -69,7 +70,6 @@
                             <td class="H r6 b"></td>
                         </tr>
                         <tr>
-                            <td class="numero">5</td>
                             <td class="A r5 b"></td>
                             <td class="B r5 w"></td>
                             <td class="C r5 b"></td>
@@ -80,7 +80,6 @@
                             <td class="H r5 w"></td>
                         </tr>
                         <tr>
-                            <td class="numero">4</td>
                             <td class="A r4 w"></td>
                             <td class="B r4 b"></td>
                             <td class="C r4 w"></td>
@@ -91,7 +90,6 @@
                             <td class="H r4 b"></td>
                         </tr>
                         <tr>
-                            <td class="numero">3</td>
                             <td class="A r3 b"></td>
                             <td class="B r3 w"></td>
                             <td class="C r3 b"></td>
@@ -102,7 +100,6 @@
                             <td class="H r3 w"></td>
                         </tr>
                         <tr>
-                            <td class="numero">2</td>
                             <td class="A r2 w"></td>
                             <td class="B r2 b"></td>
                             <td class="C r2 w"></td>
@@ -113,7 +110,6 @@
                             <td class="H r2 b"></td>
                         </tr>
                         <tr>
-                            <td class="numero">1</td>
                             <td class="A r1 b"></td>
                             <td class="B r1 w"></td>
                             <td class="C r1 b"></td>
@@ -123,20 +119,10 @@
                             <td class="G r1 b"></td>
                             <td class="H r1 w"></td>
                         </tr>
-                        <tr>
-                            <td class="lettre"></td>
-                            <td class="lettre">A</td>
-                            <td class="lettre">B</td>
-                            <td class="lettre">C</td>
-                            <td class="lettre">D</td>
-                            <td class="lettre">E</td>
-                            <td class="lettre">F</td>
-                            <td class="lettre">G</td>
-                            <td class="lettre">H</td>
-                        </tr>
                     </table>
                     <svg id="fleche" aria-hidden="true"></svg>
                 </div>
+                <div id="materiel-bas" class="materiel"></div>
                 <div id="panneau">
                     <div id="joueurs" hidden>
                         <div class="joueur"><span>–</span><b></b></div>

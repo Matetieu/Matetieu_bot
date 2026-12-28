@@ -1,6 +1,6 @@
 {
-    "name": "Échecs",
-    "short_name": "Échecs",
+    "name": "Matetieu_bot",
+    "short_name": "Matetieu_bot",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",

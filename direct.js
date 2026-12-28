@@ -24,7 +24,8 @@ function entrerDirect() {
     interrompre();
     avantDirect = edition ? { ...avantEdition, deux: partie.deux } : partie;
     if (edition) montrerEditeur(false);
-    suivi = { arret: new AbortController(), flux: null, id: null, positions: [], vue: null, fin: null, joueurs: null, enCours: [], erreur: "" };
+    suivi = { arret: new AbortController(), flux: null, id: null, positions: [], vue: null, fin: null, joueurs: null, enCours: [], erreur: "",
+        compte: null, actuelle: null };
     partie = { fen: DEPART, coups: [], deux: true, humain: "W" };
     montrerDirect();
     actualiser();
@@ -46,11 +47,12 @@ async function surveiller(s) {
         let pause = 5000;
         try {
             const [compte] = await (await lichess(`/api/users/status?ids=${COMPTE}&withGameIds=true`, signal)).json();
-            const id = compte?.playingId;
+            s.compte = compte;
+            const id = await partieEnCours(s, signal);
             // On ne quitte pas une partie finie que l'on est en train de relire
             if (id && id !== s.id && (!s.id || (s.fin && s.vue === null && Date.now() - s.finVue > 6000))) ouvrirPartie(s, id);
             else if (!id && !s.id) {
-                const derniere = await (await lichess(`/api/user/${COMPTE}/current-game?moves=false&evals=false&clocks=false`, signal)).json();
+                const derniere = await dernierePartie(signal);
                 if (!s.id) ouvrirPartie(s, derniere.id);
             }
             await suivreAutres(s, id, signal);
@@ -58,6 +60,7 @@ async function surveiller(s) {
             s.erreur = "";
         } catch (e) {
             if (signal.aborted) return;
+            if (e.message !== "HTTP 404") s.compte = null; // On ne sait plus si le bot joue
             s.erreur = e.message === "HTTP 404" ? "Aucune partie trouvée" : "Lichess ne répond pas, nouvel essai…";
             pause = e.pause || 10000;
         }
@@ -66,6 +69,21 @@ async function surveiller(s) {
         if (etat) message(texteEtat());
         await attendre(pause, signal);
     }
+}
+
+// En cours s'il y en a une, sinon la dernière jouée
+const dernierePartie = async (signal) =>
+    (await lichess(`/api/user/${COMPTE}/current-game?moves=false&evals=false&clocks=false`, signal)).json();
+
+// Lichess dit parfois que le bot joue sans dire à quelle partie : on la demande, au plus toutes les 15 s
+async function partieEnCours(s, signal) {
+    if (s.compte?.playingId) return s.compte.playingId;
+    if (!s.compte?.playing) return s.actuelle = null;
+    if (!s.actuelle || Date.now() - s.actuelle.vue > 15000) {
+        const jeu = await dernierePartie(signal);
+        s.actuelle = { vue: Date.now(), id: ["created", "started"].includes(jeu.status) ? jeu.id : null };
+    }
+    return s.actuelle.id;
 }
 
 // Le bot peut jouer plusieurs parties à la fois : Lichess annonce celle du dernier coup joué,
@@ -198,13 +216,26 @@ function allerA(n) {
 function montrerDirect() {
     for (const id of ["nouvelle", "editer"]) $(id).hidden = !!suivi;
     for (const id of ["joueurs", "precedent", "suivant", "revenir"]) $(id).hidden = !suivi;
-    if (suivi) montrerJoueurs();
+    montrerJoueurs();
 }
 
 const horloge = (s) => s === undefined ? "" : Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 const nomJoueur = (j) => j?.user?.name || j?.name || (j?.aiLevel ? "Stockfish niveau " + j.aiLevel : "Anonyme");
 
+// Le bot ne joue pas : ni selon son compte, ni selon la partie suivie
+const auRepos = () => !!suivi?.compte && !suivi.compte.playing && !suivi.compte.playingId && (!suivi.id || !!suivi.fin || !!suivi.refus);
+
+function montrerStatut() {
+    const repos = auRepos();
+    $("statut").hidden = !repos;
+    if (!repos) return;
+    $("statut").classList.toggle("connecte", !!suivi.compte.online);
+    const texte = suivi.compte.online ? "Le bot ne joue pas en ce moment" : "Le bot est hors ligne et ne joue pas";
+    if ($("statut").textContent !== texte) $("statut").textContent = texte;
+}
+
 function montrerJoueurs() {
+    montrerStatut();
     if (!suivi) return;
     const n = vueActuelle(), position = suivi.positions[n];
     const camps = partie.humain === "B" ? ["white", "black"] : ["black", "white"];
@@ -248,6 +279,10 @@ function texteDirect() {
         const { statut, gagnant } = suivi.fin;
         if (statut === "aborted" || statut === "noStart") return "Partie annulée";
         const raison = RAISONS[statut] ? ` (${RAISONS[statut]})` : "";
+        if (auRepos()) {
+            const gagne = gagnant === (partie.humain === "B" ? "black" : "white");
+            return "Dernière partie : " + (!gagnant ? "nulle" : gagne ? "victoire" : "défaite") + raison;
+        }
         if (!gagnant) return "Partie nulle" + raison;
         return (gagnant === (partie.humain === "B" ? "black" : "white") ? "Matetieu_bot a gagné" : "Matetieu_bot a perdu") + raison;
     }

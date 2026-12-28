@@ -9,10 +9,12 @@ const CRITERES = [ // Même ordre que T_Analyse.criteres
 // Les critères sont figés à cette profondeur : plus loin, les avantages se transforment en matériel.
 // Le score et la séparation des barres continuent, eux, de suivre toute la recherche.
 const PROFONDEUR_DETAIL = 6;
+const EXAGERATION = 3; // Puissance appliquée aux poids quand la position est gagnante (1 = aucune)
 const SEGMENT_MIN = 1.6; // En % de la barre : un critère très faible reste visible
 
 let criteres = null; // Centipions : blancs (0 à 3) puis noirs (4 à 7)
-let scoreCriteres = 0, profondeurCriteres = 0;
+let scoreCriteres = 0; // Score à la profondeur des critères
+let scoreRecherche = 0; // Score de la recherche en cours, plus profonde
 let segments = [];
 let pointe = null; // Hauteur du pointeur sur la barre quand l'infobulle est ouverte
 
@@ -42,12 +44,17 @@ function initDetail() {
 
 // Poids d'un critère pour un camp : son avance sur l'adversaire. Toujours positif :
 // un retard donne un petit segment, une égalité un segment moyen.
+// Plus la position du camp est gagnante, plus la puissance creuse l'écart :
+// le critère qui fait gagner prend presque toute la place.
 function poids(valeurs, n) {
-    return Math.log1p(Math.exp((valeurs[n] - valeurs[(n + 4) % 8]) / 100));
+    const base = Math.log1p(Math.exp((valeurs[n] - valeurs[(n + 4) % 8]) / 100));
+    const force = Math.min(1, avanceCamp(n < 4) / SCORE_GAGNANT);
+    return Math.pow(base, 1 + (EXAGERATION - 1) * force);
 }
 
 // Appelée à chaque profondeur terminée ; criteres vaut null pour un mat
 function suivreCriteres(a) {
+    scoreRecherche = a.score;
     if (!a.criteres) donnerCriteres(null, 0, 0);
     else if (a.profondeur <= PROFONDEUR_DETAIL) donnerCriteres(a.criteres, a.score, a.profondeur);
     else document.getElementById("reduction").textContent = remarque(a.score);
@@ -56,7 +63,6 @@ function suivreCriteres(a) {
 function donnerCriteres(valeurs, score, profondeur) {
     criteres = valeurs;
     scoreCriteres = score;
-    profondeurCriteres = profondeur;
     const lignes = document.querySelectorAll("#criteres tbody tr");
     CRITERES.forEach((c, i) => {
         const v = valeurs && [valeurs[i], valeurs[i + 4], valeurs[i] - valeurs[i + 4]];
@@ -117,7 +123,7 @@ function afficherBulle() {
     });
     if (n < 0) return;
 
-    const i = n % 4;
+    const i = n % 4, camp = n < 4 ? "Blancs" : "Noirs";
     const ligne = (texte, balise) => {
         const e = document.createElement(balise);
         e.textContent = texte;
@@ -129,9 +135,8 @@ function afficherBulle() {
     if (!criteres) {
         bulle.append(CRITERES[i].nom, ligne("Pas encore d’analyse", "small"));
     } else {
-        bulle.append(`${CRITERES[i].nom} des ${n < 4 ? "Blancs" : "Noirs"} : ${(criteres[n] / 100).toFixed(2)}`,
-            ligne("Écart Blancs − Noirs : " + signe((criteres[i] - criteres[i + 4]) / 100, 2) + ` (prof. ${profondeurCriteres})`, "small"));
-        if (texteReduction()) bulle.append(ligne(texteReduction(), "small"));
+        bulle.append(`${CRITERES[i].nom} (${camp})`, ligne(verdict(n), "strong"));
+        if (texteReduction()) bulle.append(ligne("Mais la position reste difficile à gagner", "small"));
     }
     bulle.style.left = document.getElementById("detail").getBoundingClientRect().right + 6 + "px";
     bulle.style.top = pointe + "px";

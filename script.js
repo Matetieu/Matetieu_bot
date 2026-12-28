@@ -132,6 +132,7 @@ function afficher() {
     }
 
     afficherReperes();
+    afficherMateriel();
     message(texteEtat());
     afficherAnalyse(etat.analyse);
     afficherFinDePartie();
@@ -216,13 +217,9 @@ function afficherFinDePartie() {
 
 function afficherReperes() {
     const retourne = etat.humain === "B";
-    document.querySelectorAll("td.numero").forEach((td, i) => {
-        td.textContent = retourne ? i + 1 : 8 - i;
-    });
-    // La première cellule de la ligne des lettres est le coin vide
-    [...document.querySelectorAll("td.lettre")].slice(1).forEach((td, i) => {
-        td.textContent = files[retourne ? 7 - i : i];
-    });
+    // Écrits par la feuille de style dans la colonne de gauche et la rangée du bas
+    document.querySelectorAll("#echiquier td.A").forEach((td, i) => { td.dataset.rangee = retourne ? i + 1 : 8 - i; });
+    document.querySelectorAll("#echiquier td.r1").forEach((td, i) => { td.dataset.colonne = files[retourne ? 7 - i : i].toLowerCase(); });
 }
 
 function texteEtat() {
