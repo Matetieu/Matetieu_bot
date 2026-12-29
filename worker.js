@@ -3,7 +3,7 @@ importScripts("moteur.js");
 const pret = MoteurEchecs().then((m) => { m._wasm_init(); return m; });
 
 self.onmessage = async ({ data }) => {
-    const { n, fen, coups, deux, humain, temps, analyser } = data;
+    const { n, fen, coups, deux, humain, temps, analyser, profondeur } = data;
     try {
         const m = await pret;
         if (!m._wasm_charger) return postMessage({ n, erreur: "moteur.js et moteur.wasm ne sont pas à jour" });
@@ -15,7 +15,10 @@ self.onmessage = async ({ data }) => {
         }
         const couleur = () => m._wasm_humain(deux ? 0 : humain === "W" ? 1 : -1);
         couleur();
-        if (analyser) return m._wasm_analyser(3600);
+        if (analyser) {
+            m._wasm_analyser(3600, profondeur || 0);
+            return postMessage({ n, seul: JSON.parse(m.UTF8ToString(m._wasm_etat())).coups.length === 1 });
+        }
         const etat = JSON.parse(m.UTF8ToString(m._wasm_etat()));
         postMessage({ n, etat });
         if (deux || etat.trait === humain || etat.etat !== 0) return;

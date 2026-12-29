@@ -19,6 +19,7 @@ function interrompre() {
     analyseur?.terminate();
     analyseur = null;
     if (occupe) { bot?.terminate(); bot = null; occupe = false; }
+    arreterRelecture();
     fermerPromotion();
 }
 function actualiser() {
@@ -46,7 +47,10 @@ function montrerEditeur(ouvert) {
 const orienter = () => etat.humain = partie.deux && !suivi && $("opt-tourner").checked ? etat.trait : partie.humain;
 
 function recevoir(msg) {
-    if (msg.type === "analyse") return afficherAnalyse(msg.analyse);
+    if (msg.type === "analyse") {
+        noterAnalyse(partie.coups.length, msg.analyse);
+        return afficherAnalyse(msg.analyse);
+    }
     if (msg.n !== num) return;
     if (msg.erreur) {
         occupe = false;
@@ -63,6 +67,7 @@ function recevoir(msg) {
     if (etat.deux || (!occupe && etat.etat === 0)) etat.analyse = null;
     afficher();
     sonPosition(avant);
+    noterPosition();
     if (!occupe) analyser();
 }
 
@@ -70,12 +75,12 @@ function recevoir(msg) {
 function analyser() {
     analyseur?.terminate();
     analyseur = null;
-    if (etat.etat !== 0 || !["opt-barre", "opt-detail", "opt-stats", "opt-fleche"].some(id => $(id).checked)) return;
-    if (etat.coups.length === 1) return fleche(etat.coups[0]);
+    if (etat.etat !== 0 || !["opt-barre", "opt-detail", "opt-stats", "opt-fleche", "opt-phrases"].some(id => $(id).checked)) return;
     analyseur = creer(d => {
         if (d.erreur) return message("Erreur d’analyse : " + d.erreur);
         if (d.type !== "analyse") return;
         etat.analyse = { ...d.analyse, direct: true };
+        noterAnalyse(partie.coups.length, d.analyse);
         afficherAnalyse(etat.analyse);
     });
     analyseur.postMessage(demande(true));
@@ -172,10 +177,11 @@ function appliquerOptions() {
     document.documentElement.classList.toggle("sans-barres", !$("opt-barre").checked && !$("opt-detail").checked);
     cacherBulle();
     $("stats").hidden = edition || !$("opt-stats").checked;
+    afficherCommentaire();
 }
 
 function initOptions() {
-    for (const id of ["opt-barre", "opt-detail", "opt-stats", "opt-fleche", "opt-tourner", "opt-sons"]) {
+    for (const id of ["opt-barre", "opt-detail", "opt-stats", "opt-fleche", "opt-tourner", "opt-phrases", "opt-sons"]) {
         const caseOpt = $(id);
         try { const v = localStorage.getItem(id); if (v !== null) caseOpt.checked = v === "1"; } catch (e) { }
         caseOpt.addEventListener("change", () => {
@@ -185,6 +191,7 @@ function initOptions() {
             if (!etat || edition || occupe) return;
             orienter();
             afficher();
+            noterPosition();
             analyser();
         });
     }

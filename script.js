@@ -135,6 +135,7 @@ function afficher() {
     afficherMateriel();
     message(texteEtat());
     afficherAnalyse(etat.analyse);
+    if (barreMontree) dessinerBarre(); // L'échiquier a pu être retourné
     afficherFinDePartie();
 }
 
@@ -149,8 +150,7 @@ function afficherAnalyse(a) {
     if (!a) {
         ["profondeur", "score", "coup", "noeuds", "table", "temps"].forEach(n => ecrire("stat-" + n, "–"));
         if (!etat.dernier) { // Nouvelle partie
-            donnerCriteres(null, 0, 0);
-            afficherBarre(50, "0.0", true);
+            oublierBarre();
         }
         return;
     }
@@ -172,8 +172,8 @@ function afficherAnalyse(a) {
         court = signe(a.score, valeur < 9.95 ? 1 : 0);
         long = signe(a.score, 2);
     }
-    suivreCriteres(a);
-    afficherBarre(part, court, blancsDevant);
+    proposerBarre({ a, part, court, blancsDevant });
+    ecrire("total-score", a.criteres ? signe(a.score, 2) : "–");
 
     const lettres = { 2: "F", 3: "C", 4: "T", 5: "D" };
     const [origine, destination, promotion] = a.coup;
@@ -189,6 +189,59 @@ function afficherAnalyse(a) {
 function signe(score, decimales) {
     const texte = score.toFixed(decimales);
     return Number(texte) === 0 ? texte.replace("-", "") : (score > 0 ? "+" : "") + texte;
+}
+
+// Les deux barres ne suivent pas chaque profondeur, elles bougeraient sans arrêt. Elles attendent
+// la profondeur 12 ou 2 s de réflexion, au premier des deux, puis ne changent que si l'évaluation change vraiment.
+const PROFONDEUR_BARRE = 12;
+const ATTENTE_BARRE = 2000; // En ms
+const CHANGEMENT_NET = 0.1; // En chances de gain, de -1 à 1 : environ un demi-pion à égalité
+let barreMontree = null, barreProchaine = null; // { a, part, court, blancsDevant }
+let positionBarre = null, minuterieBarre = 0, barrePrete = false, heureBarre = 0;
+
+function proposerBarre(v) {
+    const position = partie.fen + "|" + partie.coups.join(";");
+    if (position !== positionBarre) {
+        // Coups joués très vite : on montre au moins la dernière évaluation connue
+        if (barreProchaine && !barrePrete && Date.now() - heureBarre >= ATTENTE_BARRE) montrerBarre();
+        positionBarre = position;
+        barrePrete = false;
+        clearTimeout(minuterieBarre);
+        minuterieBarre = setTimeout(debloquerBarre, ATTENTE_BARRE);
+    }
+    barreProchaine = v;
+    if (barrePrete) {
+        if (changementNet(v.a, barreMontree.a)) montrerBarre();
+    } else if (v.a.profondeur >= PROFONDEUR_BARRE) debloquerBarre();
+}
+
+function debloquerBarre() {
+    clearTimeout(minuterieBarre);
+    barrePrete = true;
+    montrerBarre();
+}
+
+const changementNet = (a, b) => estMat(a) || estMat(b) ? a.score !== b.score : Math.abs(chances(a) - chances(b)) >= CHANGEMENT_NET;
+
+function montrerBarre() {
+    barreMontree = barreProchaine;
+    heureBarre = Date.now();
+    donnerCriteres(barreMontree.a);
+    dessinerBarre();
+}
+
+function dessinerBarre() {
+    afficherBarre(barreMontree.part, barreMontree.court, barreMontree.blancsDevant);
+}
+
+function oublierBarre() {
+    clearTimeout(minuterieBarre);
+    barreMontree = barreProchaine = positionBarre = null;
+    barrePrete = false;
+    heureBarre = 0;
+    donnerCriteres(null);
+    document.getElementById("total-score").textContent = "–";
+    afficherBarre(50, "0.0", true);
 }
 
 // partBlancs : hauteur blanche en % ; le texte se place du côté du camp en tête
@@ -210,6 +263,7 @@ function afficherBarre(partBlancs, texte, blancsDevant) {
 }
 
 function afficherFinDePartie() {
+    if (etat.etat !== 0) clearTimeout(minuterieBarre);
     if (etat.etat === 1) afficherBarre(50, "½", true);
     else if (etat.etat === 2) afficherBarre(100, "1-0", true);
     else if (etat.etat === 3) afficherBarre(0, "0-1", false);

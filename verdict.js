@@ -8,11 +8,15 @@ const NUANCES = [ // [écart minimal en pions, en avance, en retard]
     [0.15, "Légèrement mieux", "Légèrement moins bien"]
 ];
 
-// Avance d'un camp en pions, 0 s'il ne mène pas. La plus prudente des deux recherches :
-// si la profonde contredit les critères, ils n'expliquent plus la position.
+// Somme des critères en pions, du point de vue des blancs
+const sommeCriteres = () => criteres.reduce((s, v, n) => s + (n < 4 ? v : -v), 0) / 100;
+
+// Avance d'un camp en pions, 0 s'il ne mène pas. La plus prudente des deux mesures :
+// si le score contredit les critères, ils n'expliquent plus la position.
 function avanceCamp(blancs) {
+    if (!criteres) return 0;
     const s = blancs ? 1 : -1;
-    return Math.max(0, Math.min(s * scoreCriteres, s * scoreRecherche));
+    return Math.max(0, Math.min(s * sommeCriteres(), s * analyseDetail.score));
 }
 
 // Critère (0 à 3) qui fait gagner le camp, ou -1

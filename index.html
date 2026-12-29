@@ -16,6 +16,7 @@
         <script src="materiel.js"></script>
         <script src="verdict.js"></script>
         <script src="detail.js"></script>
+        <script src="commentaire.js"></script>
         <script src="local.js"></script>
         <script src="direct.js"></script>
         <script src="sons.js"></script>
@@ -124,6 +125,7 @@
                 </div>
                 <div id="materiel-bas" class="materiel"></div>
                 <div id="panneau">
+                    <div id="commentaire" hidden></div>
                     <div id="joueurs" hidden>
                         <div class="joueur"><span>–</span><b></b></div>
                         <div class="joueur"><span>–</span><b></b></div>
@@ -135,7 +137,7 @@
                         <table id="criteres">
                             <thead><tr><th scope="col">Critère</th><th scope="col">Blancs</th><th scope="col">Noirs</th><th scope="col">Écart</th></tr></thead>
                             <tbody></tbody>
-                            <tfoot><tr><th scope="row" colspan="3" id="total-nom">Total</th><td id="total-score">–</td></tr></tfoot>
+                            <tfoot><tr><th scope="row" colspan="3">Score</th><td id="total-score">–</td></tr></tfoot>
                         </table>
                         <p id="reduction"></p>
                         <dl>
@@ -190,6 +192,7 @@
                 </label>
                 <label>Barre d’évaluation <input type="checkbox" id="opt-barre" checked></label>
                 <label>Barre détaillée <input type="checkbox" id="opt-detail" checked></label>
+                <label>Commentaire des coups <input type="checkbox" id="opt-phrases" checked></label>
                 <label>Analyse <input type="checkbox" id="opt-stats" checked></label>
                 <label>Flèche du meilleur coup <input type="checkbox" id="opt-fleche" checked></label>
                 <label>Tourner l’échiquier à deux <input type="checkbox" id="opt-tourner"></label>
