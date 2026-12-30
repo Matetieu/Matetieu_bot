@@ -191,8 +191,9 @@ function signe(score, decimales) {
     return Number(texte) === 0 ? texte.replace("-", "") : (score > 0 ? "+" : "") + texte;
 }
 
-// Les deux barres ne suivent pas chaque profondeur, elles bougeraient sans arrêt. Elles attendent
-// la profondeur 12 ou 2 s de réflexion, au premier des deux, puis ne changent que si l'évaluation change vraiment.
+// À chaque nouvelle position, les deux barres attendent la profondeur 12 ou 2 s de réflexion, au premier des deux.
+// Ensuite, elles suivent chaque profondeur. Les critères de la barre détaillée ne changent que si l'évaluation
+// change vraiment : ils bougeraient sans arrêt.
 const PROFONDEUR_BARRE = 12;
 const ATTENTE_BARRE = 2000; // En ms
 const CHANGEMENT_NET = 0.1; // En chances de gain, de -1 à 1 : environ un demi-pion à égalité
@@ -211,7 +212,8 @@ function proposerBarre(v) {
     }
     barreProchaine = v;
     if (barrePrete) {
-        if (changementNet(v.a, barreMontree.a)) montrerBarre();
+        // Une option cochée relance l'analyse du début : on garde le résultat le plus profond
+        if (v.a.profondeur >= barreMontree.a.profondeur) montrerBarre(changementNet(v.a, analyseDetail));
     } else if (v.a.profondeur >= PROFONDEUR_BARRE) debloquerBarre();
 }
 
@@ -223,10 +225,10 @@ function debloquerBarre() {
 
 const changementNet = (a, b) => estMat(a) || estMat(b) ? a.score !== b.score : Math.abs(chances(a) - chances(b)) >= CHANGEMENT_NET;
 
-function montrerBarre() {
+function montrerBarre(avecCriteres = true) {
     barreMontree = barreProchaine;
     heureBarre = Date.now();
-    donnerCriteres(barreMontree.a);
+    if (avecCriteres) donnerCriteres(barreMontree.a);
     dessinerBarre();
 }
 
